@@ -247,4 +247,5 @@ if __name__=='__main__':
     (out/'canal.json').write_text(json.dumps({'channel':channel,'videos':rows,'shorts':shorts,'posts':posts},ensure_ascii=False))
     import shutil
     shutil.copyfile('Coleccionable-32.glb',out/'Coleccionable-32.glb')
+    if Path('juego').is_dir():shutil.copytree('juego',out/'juego',dirs_exist_ok=True)
     print('Portada verificada:',a['name'],rows[0],actual)
