@@ -228,10 +228,31 @@ def pagina(a,rows):
 <body style="--accent:{a['color']};--glow:{glow};--cover:url('https://i.ytimg.com/vi/{vid}/hqdefault.jpg')"><div class="hero"><div class="wrap"><header><strong><img src="{e(avatar)}" width="40" height="40" alt="">{n}</strong><a href="{channel}">Canal de YouTube ↗</a></header><img class="mast" src="{e(banner)}" alt="Arte del canal de {n}"><section class="stage"><div><div class="liner"><img class="portrait" src="{e(avatar)}" alt="" width="55" height="55"><span id="now-kind" class="eyebrow">Última publicación del canal</span></div><h1>{e(title)}</h1><p class="context">{e(bio)}</p></div><div class="player-area"><div class="screen" data-video="{vid}" data-flat="{flat}"><iframe id="player" src="https://www.youtube.com/embed/{vid}?enablejsapi=1&amp;playsinline=1&amp;origin={origin}" title="{e(title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div><div class="controls"><button class="cta" id="play-sound" type="button">Reproducir con sonido</button><a id="watch" href="https://www.youtube.com/watch?v={vid}">Abrir en YouTube ↗</a><button class="cta" type="button" id="share-clip" hidden>Compartir video</button></div><small id="share-status" role="status"></small><p id="projection-note" {hidden}>YouTube entrega este video en plano. La versión publicada no permite girar la cámara.</p><p id="player-status" role="status"></p></div></section></div></div>
 <main class="wrap"><h2>Del canal</h2><div class="grid">{cards}</div>{social}{sc}<section class="coleccionable" id="coleccionable"><span class="eyebrow">Pieza descargable</span><h2>Medalla 3D · {n}</h2><p>Diseño original de esta portada, no un retrato ni un modelo oficial del artista.</p><button class="cta" type="button" id="ver-coleccionable">Girar en 3D</button><a class="download3d" href="./Coleccionable-32.glb" download>Descargar GLB</a><p role="status" id="estado-coleccionable"></p><div class="visor3d"></div></section><footer>{source}</footer></main><script>{JS}</script></body></html>'''
 
-if __name__=='__main__':
-    a=json.loads(Path('artista.json').read_text())
+# Respaldo aprobado del último despliegue correcto (23-12-2026 UTC).
+# Se comprueban los bytes originales antes de indicar que el catálogo está guardado.
+import base64,hashlib,zlib
+from urllib.error import HTTPError
+
+_SNAPSHOT = {
+    'index.html': ('6ea84e4f0a1e57151f6f2245fc766a6627b44e67f0ba619eff6ae2a75ff64f1f', 'eNrNXEtz28aW3vtXtOkbg0gIkOBDokhRjiwrjh3L78d1XJlUE2iSLYEA0gAo0TSrZjbzF6Zqdnczu1lM3cXsx//k/pI5p7sBAnxISpWnalIJCTb6cfrrc77zAJTDu17oJvOIkUky9Y8O8ZP4NBgPKiyuwG9GvaPDKUsocSdUxCwZVNJkZHUrujWgUzaozDi7jEKRVIgbBgkLoNcl95LJwGMz7jJL/qjxgCec+lbsUp8NnPIUgo2YEEwUpogTwd3ECgUf88C6nLDAckUYx7oFxic88dnRM/pTEHQaB+QLOYUxLAjjw7q6dRgnc/i68/1iGF5ZMf/Mg3FvGAqPCQtalqQnwjBZuKEfCpBrwqas51FxsSTD0JsvplTAQr1Gf0jdi7EI08Dr3Wu4jaHT6MsxvXuj/VGLef0RCN1z9qIrEs/jhE2tlNdiGsRWzAQfLe/YEybCRRTGAEEY9ATzacJnrM/jEK+gSV2xfjhjYuSHl70J9zwW9HNpkySc9hxcIfS5R+6N5D/NAz15rzdko1CwhcavZxj9fD06hEEpzM4DOEPY0GeLBx676lnN4t5mVFQty0URTOLCJEyQVve7umzpj7gPDb2hn4pqN7oySUyTVIDMVcdudsx+ImDDIMK0J08YWhstaA4j6vJk3rM7zVxUOoKZ/qSkTlFSQT1UpTF+wxRV5vs8ihmhCXE635Fm97ua2swYoDRrUrSIgm4kZK/1nVnzecCoWI1veGxc00ebfcOeQOBLQaOFVODelAdVx2k2oqsabNCtOo3Gd8QiTcGmptnXykLTJFyi3cAGPR5HPp33Rj676lOfjwOLg3LEPYVt/zyNEz6aWxkQICJYy5AllwxOfkyjngNz9yPqeai4ADP8JI2bdKLdWN5REhCwhzAY3ygILmXvdXAxnyXQYqEouKbdaLOp3g/h07GGog0g9CeMjyeJutYiIZ5p3HOa0BQOzxnY74gnPaVAqs+mvJ3O0p7SONFzI6zZ3K5Pp1F1fx8gd9qzy5rT6YDm9bP9DP3Qvdi1UCZMgzSIAworP26BnY1TQxdQF7qYIvVIseAGas3aqUrk9hG4TVj1AGIjNwrKsw3iHrINyusbNtABPDawU+pNXVzKXBKqSKzHA7AwngCBpbDBoEYXSZi6E+gozWtKAx6linJgUG8UumlszXjMhz6rqTHlxkWYJriNXmv70n193wpHI7TYdnQFVhMndMxypMaCe338sACdCGkOVN5Pp0GMNjWlV9VGjdh7+yOgnbzBsfc70CARVmqg9L+GetCyu2h123Q5s5ZsjINqXWvBoKa9h4MImIfN5mwowstFwq4Sa8VcaRQx4dKYSUZHj8HgeFvbDMPpQqMCvQyIHHmpjne/g7boLFazKbGaUmdqeyBVR16afQmi1gr7oLm+nmU39jqwYuYfLCSmHg3m4BgFy9jHbjWRIZa2pJQr7dp699iex5gLva60Nrfa7qS0pGN38NxcAdSzKNtXwSzRHPSAZgPtnsYRqq5AjQIHWD/YaeWtxjpJtNEcC57V2XdazoYHXN7hIwExwm6hsh1sFVCLoyERoR/fjg2lTWMPBTR+aJCtJMT7qFbLO8pkbDehi2yltW0eHIAUmVKqYUTSuowZtL2uK00WXjhdp+O4mz460zU3FTH0i0IuCefOlPJAuaxsReUyljaa320MUrCI0aSKbgwIyfdr2iDR+TWdDhIx4GzWHLBNM/dRoDoueOC1MypRUumom47jNbs7dcXpbnUoa6GRtF2PuaFQIVQQBkwL8okKTi1AB13+IBEp+02fj7XFZJdyTMG9FdUKkVhzOJtKv87gekYw3nVjyjWhq2CjqcdDC/oxf1HQr6bdKbl+qTUQZmHjLtSae+uodcsWth71QCwj4572ftNrtpoHEPkMG54DQduyKBeZNLNQ2G7ua30q3o9ymml4XdYp36Q5ADyQhKNwyCaU86lPcNRF2u1KCyvNZce4D9cPU89SXnrLgbVb6FMLRNBqIREUjfeggGNRxZAkfOa6oE0Ufd81ByJ90e6j6NxwFGjZXQjebXCzoWh5i4K8jbyVTEOP+RbmV7DVgjSSQDa3jkbaac8mtTZGqWaJDVWYdmMIXbvXarYa7WbtnuM4DYeaW2HywsvAD6mHgiupfDZKNGtuO+8lHJ0L65UhbasjVrdWapZFZ3arcPsoKo7NGdJruZ7nQacJBFnfguQcBGqD5JQ2Fhwo5AcNREKu61LhbcnuypZfOv0D4PXRbvVpb/OVt+G/Mjcd1J29gog7GE5eb8SgJeGLk9gujXC9xa6kDWGVxnwN9RQyMplvgTWMgHdyr6Wojmh/qb1xwUfugY/cHgqVRIUwdIuYkgN0toNa21F0UDyfdmPUbLLuiq61PO32JnPY7euooOPujhJ1fNmUag5yJvGf196k5KF3KK/cK49hRSyIKE3JttbQSxeYWilsUT3+hPMGN1R2W8p3OVsoF7V6qxfPJOpN8JBrqyNVDdf6cjU0nlLf3xqPlM9hjXE6ndVZrGfPapJy0Nzu5J03ff1GvJiTFvP2GC05O0xNlqMwTFa7k0S/xbNc55XaqkJQCvuXd36cMiD76oq99qV/WOg8bbuagf6s4rtSUiz7Q/bUc3TiruHYl75BzalFUpvXrjxLSlZyyMPemh9Je6s5DmRIbelrzeXysK7qeYd1WZi8c4hVOiLbBpXsSLEmR+lo1FfFn969bqPZ3e90aV+Xtnqp8KvGJEmiuFevc3ueAC2CbNP6jNf3xGlrv520n+8f1yd/eGxEUz+xz6OxYVaODj0+IyBgHA8qWMgqtyAL6ZopE1h6ROU5OoTJSSxcGKFXnCctexyGY5+lMSSbqvYj12+G7N3l1P+p03ka/HT24T0TL+NG9/lpfP56/tY/P7ea8V40PJ/9zk5+f/owetd9fPrq5+P0r++fz395+T4dPnwXvvs4efgsPB7Ezl7Dcq0Ly21cNRpKdawgtMR5hajabKXdqBB1cOqa+nBRycupCLbaASUTwUarDVxeXtpzSPvTIZNiuxMaQHRWf3fyymEX7567zccPaTI/v3pvdX/p/HpcOTqhAfh3j5GPYfoWhpF//Ou/HdapPkhEC1HSOKJGVW4LGf/46uLj55f+z/Hp+ZOJOx69mzrvHr1tpJ+j90+Pn0Vnry5efXg69U/o7OxNkDrNC/H2Yp4ML+jo4uBJJxy73sXB+NVf3zy9GFw6TqtrjVwRRnvtgVNrwD8d2tlH7GiHdhWao9EKzcCTgErkjkXCYIs+cbPNZkiCUsRM1l+yLUoTUdpTUiFZL6qU0MhqR5X/Z0qktCXTpU5npUtwDRsGNiTcG1QC8M8XPPAq2YZ05aVy9PXffbA8SqJ06HOXuvzr34MVgKB+MAVoiMRo4qzK/BZ5F1DSbIHyOEeHUTavJpfK0XvusRDTr5jMic8Avbh4GjZ5mgYQoMAU++M0iOMwzmT4+nfyOg3wP/uwHmVrF86nQIJl21d1kwrxaEIhXAcBBpUClegbI+BXNLFDVdGQ+Kgp10533cLYdMi8Ijc9YDJBOY9pxAfOfaDMPk4Uq5Bbt6jnJINs0lYTtzoPA3vMk0k6tHlYIfI5yaCyAS4eMLDnoIJRBk7dJyxwxTxKmGdJb9InEXeTVDALfJG+7JNR6vsZGHKGVQPgqfa9BdisNgPYqIpKfiOhlRwnS6Z/IPQ8AplVx8rRaxaJ0EtdLvDZEXjLgHvhYV3dRvbC4Zc0cSeVG4hMdnowGxRP7uh4KGBmFmxw1xZBS4LJdeMJKIuF2giLy7D96CScQuCbwKRSUVaSKlRk4FIYC1yRpHGFADxMMgf+gs6yH+q/REeE54piwD4Tlq+VyQzkINiYEhYDScllcUeAaRDaYBkE3GIs7U8bo0dJEJKIiSmHAWMuqCA+Je7Xv0HwQZV1RAX93SllbkV1TYH5b/y8c4gFq3UH2jx6tGIB+FVUFAw9KnioGewSWWldeLnN6nar+J/XBlKqK1WwsFTZ4uJvG1Ss02i7W/DJzX34gUk2x+exPv0817y6jQo1WdLroOG//HHFJvsHjx6f7YQGlBNUAxjxPftMqpJKybO54K55W7iKq9wMTaH3t4Zm91ZuB9e7px8mv84eiw8f4p1wvWRBTAMPTI5UX4xGXNYx5CJELnhr1IqL3Yxaofe3Ru3GHd0OvBfWbDL9+eyXePxxJ3iPOPiwkJzR24JUnPRmkAq9vzVIueS3A+Pph/DYf//kvf/7eCcYjzFjvC0QxQlvBqLQ+1sDIaW+HQj+6/jjVWs6nz4+vZ595hCbJZy8hWiaDm+tG8Xpb4ak0Pv/hHbKe7gdQM5D/5cncy/6tbVLS66KISuslKKhkiSFOPdjeFugisvcDFSh97cF6tq93A6wD1br7ehF1I4fX+wE7BhS2BP6lwks8TMd02kYg92+gJwAQp7Pt4WsuNDNkBV6f2vIrt3N7UB7xH/66c2w22DJbjN8SM9DDPee+emM08x3+tIJ3NqjFRe6GbRC729tkNfupgiajr/LqXrpgZCK6ctNOtddz25fcvaZQt4Zu1SMsWO2EgS0Z8yD2J2S1iPyP/9NVgUXjHWjo0c8Zl//KyQqfVOlBIjbIUkNRQKReQ1Dc0hTBaa2kMgGHH/JJ0UwSHtszKMxyYBxKlq/VbYyUzXV4u4ey9gfkoXWo2JOpedZPQfK1MKunxQnsFpNe+wPQdV0T4jtFSSCPH72UOIelbMGKQlu2AvXhZE7KWQD+jFZZTPJUJXUzdrVNI25a9Mp/YxP7UH3FEhx/WHj572zp+29zkHdpyNdt9HVANz+sRxCznD8qnyVLVPHPAY0wRU8So7uVKsmGRyRxR2CKWmcEJn3DrzQTadYp/kjZWL+hsHeklBUjXsqiTLMGlGp8s6e+gUN7KnMdlfHiWOY/Xx5nw6Zv3v5rEYjBYBDuFFSne7J/piSX99fpe3YGWhid1dJHEWpYRGRDNSObaSqmCW2TF5rRNZ3Bp9s294+37HvV41POe/9Zpi/rSaGFJm7122ynE3LbWIuvnvEKs3PO7+5Hshicl/ctKwRBeySvGFJtbq2ebz55YthmHYc+TypGjXDLIzl3ouLQf2fPh1bv1Lrc8M6+N36beE4y7/UsY/PEnVaH7g3ZrBI6vtZuzpW2VQDYqHefDCifszwB0geJ8zLGvRrvLrvNMVbmAfDmei0WJ4bzjxKA8WlUyouqtyr4bu+JloFIXxUvYvy2gnMDvdME/gsFUFf3s2m4l5fKbqNtb0T/WowTtNXSl1qB+IYqNUfGNdXF42ecTwJwW9iFYQGCdKxoZbOTwwfLtjy4YIN2L8UYcREMq8a+jGCUSMGPknY5dGMH7j3g7HmzEx11AQtwZbMZNzkR3EeNUaSiK3sXkIgW5Uy26rgM7iLKmJPaIyQaizRVOxRKE6pO6nSwdECsKe5TsmwYADYmRT3eZwkggPPs6pRrHWApuEhg/jMx/dsbcGmgMKu3mZ/KVdfFrUAlSzTgtolTyZvUBu1PhQ084Ed0TRmVS1/SXn6K31EefpK/+7ms/Uz5ZJKbOJWZRdTabiNP6p6E7opDc5UI/SVGqQ1PBuCXzJmWBuH3ky2P5w/8STcmWnAgS2lHLI7TFvYrDpEDIWM66u9Sn8eZPXXgXO/XOEtV4B1rdf4gQUuRALvXj/BMmMY4LN2yNHko1VbddoipyT9kilJ0B4YTwIIJ2StMOY+TM1DsJy84MowZF/VXLUByZPcNtnWQi1aIqjHDOKBwiwolpqHet7pDCZ5Bl6aBQyoExTWvTBqVXNwJDVK61xtgydqqCGaH9dtgO6emIGFZFrEbBXy3B0MGl++MBv/YuEXNsdLNxG+vownfJToa4hW4apEZsyOBMOlHikmAD2SgpdtsLb6KXeipNeQKjcAX6HvPwmS8D1nl9WFfMrcM/DNCjAJQ5uc2rH0LxkrSOpete7cOqHxPHARWYWAcisQxCqX9O71s5UyIXtp8bADcs4k6/UGJHInLynoelxdzHr6iJamnYRvgDGCcWbciZirpSTcAZ3xMcS0wpaCmgt6STn463JzdSEB6m0eOPBxTwkDwi2RLOQpLLetgJgPQyq8zVXyW/al4Al7CytU82nN/sq9l7TcOA186jIALeIQu9rG+vLJBDIDcioEBgDPQzKhcxXTRzSCwCC2M+ewdJH7q0zSF3tgI/OBBhrHQ+gtxxvmLiFOcHVV52dSnh4xfsiFl7IsCyEDaGYsg5KBNhEIA5V9rPmHbSe70gU4ezsGHWJVxzRt4PCqMdOhCWwhX+T+/fyyNP9d7ba1L5CMv71nbbNZqoFZdJG3Yletk0Cx34xXEVtJ+XIDckebrFQAH6KIM5m27Q4TNzIyIwM1H2zmV7sNe6tdjxjz8L2e3atvy8IyJV2t6vEYb2iPnM26ppaY8qG7gAhMZm3/+Of/MDYoQBkin6JVrF7RcL3APo9hKT4TdsCSehBN6z+qp9/14huSP7btht2AVDBOSu32lOMMmeQ5/KuNA7+CJZ36DH9VjeLg1ShwH1U18tNFbUb93yDbJi/ke3M2PmDjDMgOdK9nbE+C4Rj8pGdk2f+MiySFVH1Xng8hlwvaLKiVPR0FX7lqDMWQJ9DidD02Jvst/MRgASO1wp98QA8IcK05NMt3xFWrBZ54GuFwfAPHqKF/on7PkBOAB5mVQ0G53RyH2RY9w2BI+eTt538sBI2xUBUBdaweKEZYJbGN2iIMgKlQf5bXLsMk+V2zzqlWL/n4MgV9o/Lxbb4UeZkyYMO8MCNQIR8/e7hDhp15uK48QCYmWIQ0ezLhvgeEUp2VSHxxs5gox9e/2+QUKzbuhM9CCLbGKSP4MhmERKBACrVcZnAtW6xPOfl1gvcldrtNXN23Vi9W5wSj7pjq6/o4bFGOurPAGaP4LHKWPdaC9wIXybe8d9qjem8gs0TZV+dBQCzJ17/54ThE8ymUlCFklRH3idxTcSB6B72pzIUogYud1NsPRhZ9lyaQxafnWNAxNt5HX08iN9L+jQGbGiRXMYvoXMq86I2sLu0ESRWfMpCKQ9YcYuEteukRlSB1cHhIkluGh7JyN1iddCldG7w5sdVVSfJSH3uIcUXe0ZaqFNsvnx1/VAp0re5k9rhcAxdfHrNpFEEeUi0KrLvrQ9YxcKZxyw1DxwIIWOMqSs4zVjz+qpkLd/8+dLt//26uxnC9EkYuAy1TtPsz+cKlgVHMiInYEgwSH3x1JpQvuRL124TTl90ZTlsIQMMgUAWoB3ZMZ+wR6Kl5Q7IjpTf7pYxb/g0f97lHvapZdP0iK6sBZg/xmCAkP/HxzezXsG61rHyDM5pMbPVXeeqSB1VhC6zB1zhIKj5gbd608n6QHLNRUmuYpYkmOyZS796qmX6Wlf3SVGCBq5nwnIQtnwUcNe7fF7Z6FIDXl99PjvSt77P27+1OZrmJZqGlYjdIbcEb6nrxi2HMBNZ0CA9A9SFOuTQXSuhQ35IB8LYx1QLItQXE+CyehL7X+9So2R34t1NzfgM9y+ax9YUu7akDU0tu4diIjnG6S6NWWEVuY+cQWJ9/ZqUBtUUEjMVnRaXP9XZzhmxkMsc3O8dsc/E/NRihL4ocBvqtpCeS1Y9fPnktC44resmqkYD4x7f2S/kLsFB8WVvIXDruZVQUBnI8KLgqXEpDz0sc6vvLF204/ZJJ9Je1fJJjTfUPMalmaC+bVRHjbYppIhtDVCwgogCXkwYkCYEOlIsWeYkDfHRhcpX0bZ3ydPVKFgQDWF7CCKUwE6F/pF//0yZf/2Uo8BHP6lW08hoyGTyRoGepo3RwkLzlKKqEEWn3yfPHIM62otumjJqTeYyFMkDmwVoJ6LbloaXKhJe6UFGo9N/s1OLrszoVIfwOPszob/UPMay5NGF7h3X9lOawjhVefAcZ/98X/wslVlfW'),
+    'canal.json': ('71bc06350f5e1dec22a6a15d10c4b1e5ba6b2432057cd172e235f9f6706c40f2', 'eNptkV1vgkAQRf/KZNMHm0iiolX75idaVPqhEDVNM+Iqq8uuZYGITf97EexDSR8ne8/J3pkv4nooBOXkEcii91Klx8XMrRldDJPD2dZaZmPVIWUgMdtSqdLUek0egoHerIf1WTN7muBQiEalDRosBEJNJ+9lWBNmfp6p12z3jWkh1ZO+BKoQbHqBkn01wyQJmHufk4snx1vFRuA4qkA+U6FQbGVIoWTtdsxlyHMUMs1NYGmx54+mptovC4I+ww2XMMU8+OTIDrfHNv/YF4IGl+4xD/FXtTzrfuIbg/+KJBIwZDCnsMXNzVvtcnOcbE8r/a/3DLXmPhJKybR9ykfXMhBGkMBS5qij6fOddaor41hAO4EUPbzzUnCEe/SlSptYYYAQ00sO99lw+LZpVWhY/GoXDxI4woRHMcPfrfNsdenWUpooTwZhduLrdJLqNnz/AL4Aoxs='),
+}
+def recuperar_catalogo(a):
+    if a['handle']!='lafnn509' or a['channel']!='UCQ1ekUNc2GBatyjxV-8K5ZA':raise ValueError('Respaldo corresponde a otro artista')
+    datos={}
+    for n,(digest,contenido) in _SNAPSHOT.items():
+        b=zlib.decompress(base64.b64decode(contenido,validate=True))
+        if hashlib.sha256(b).hexdigest()!=digest:raise ValueError('Respaldo inválido: '+n)
+        datos[n]=b
+    catalogo=json.loads(datos['canal.json'])
+    if catalogo['channel']!=a['channel'] or not catalogo.get('videos') or a['channel'].encode() not in datos['index.html']:raise ValueError('Canal guardado incorrecto')
+    marca=b'<main class="wrap">'
+    if datos['index.html'].count(marca)!=1:raise ValueError('Portada guardada inválida')
+    datos['index.html']=datos['index.html'].replace(marca,marca+'<p role="status">Catálogo guardado: actualizado el 23/12/2026. No pudimos consultar nuevos estrenos ahora.</p>'.encode('utf-8'),1)
+    return datos
+
+def catalogo_en_linea(a):
     handle=a['handle'];channel=a['channel']
-    if not re.fullmatch(r'[A-Za-z0-9_]{2,64}',handle) or not re.fullmatch(r'UC[A-Za-z0-9_-]{22}',channel):raise ValueError('Configuración incorrecta')
     for tab in ('shorts','posts'):
         b=bajar(f'https://www.youtube.com/@{handle}/{tab}',4_000_000)
         doc=b.decode('utf-8')
@@ -241,11 +262,33 @@ if __name__=='__main__':
     expected=a['minimo']
     actual=list(map(len,destacados(a)))
     if any(n>0 and m==0 for n,m in zip(expected,actual)):raise ValueError('Falta verificar una sección que antes tenía contenido')
-    out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
-    (out/'index.html').write_text(pagina(a,rows))
     shorts,posts=destacados(a)
-    (out/'canal.json').write_text(json.dumps({'channel':channel,'videos':rows,'shorts':shorts,'posts':posts},ensure_ascii=False))
+    return {'index.html':pagina(a,rows).encode('utf-8'),'canal.json':json.dumps({'channel':channel,'videos':rows,'shorts':shorts,'posts':posts},ensure_ascii=False).encode('utf-8')}
+
+def preparar_catalogo(a):
+    try:return catalogo_en_linea(a),'catálogo verificado en línea'
+    except HTTPError as error:
+        if error.code not in (502,503,504):raise
+        return recuperar_catalogo(a),'catálogo guardado; YouTube HTTP '+str(error.code)
+
+def acceso_juego(datos):
+    if not Path('juego/index.html').is_file():return datos
+    marca=b'<main class="wrap">'
+    if datos['index.html'].count(marca)!=1:raise ValueError('Entrada de portada inválida')
+    lite='<a href="./juego/compatible.html">Jugar en modo compatible (PS4 / navegador antiguo)</a>' if Path('juego/compatible.html').is_file() else ''
+    nav=('<nav aria-label="Juego"><p><a class="cta" href="./juego/">Jugar LaFnn509</a> '+lite+'</p></nav>').encode('utf-8')
+    datos['index.html']=datos['index.html'].replace(marca,marca+nav,1)
+    return datos
+
+if __name__=='__main__':
+    a=json.loads(Path('artista.json').read_text())
+    handle=a['handle'];channel=a['channel']
+    if not re.fullmatch(r'[A-Za-z0-9_]{2,64}',handle) or not re.fullmatch(r'UC[A-Za-z0-9_-]{22}',channel):raise ValueError('Configuración incorrecta')
+    datos,estado=preparar_catalogo(a)
+    datos=acceso_juego(datos)
+    out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
+    for nombre,b in datos.items():(out/nombre).write_bytes(b)
     import shutil
     shutil.copyfile('Coleccionable-32.glb',out/'Coleccionable-32.glb')
     if Path('juego').is_dir():shutil.copytree('juego',out/'juego',dirs_exist_ok=True)
-    print('Portada verificada:',a['name'],rows[0],actual)
+    print('Publicación:',a['name'],estado)
