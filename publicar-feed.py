@@ -275,8 +275,7 @@ def acceso_juego(datos):
     if not Path('juego/index.html').is_file():return datos
     marca=b'<main class="wrap">'
     if datos['index.html'].count(marca)!=1:raise ValueError('Entrada de portada inválida')
-    lite='<a href="./juego/compatible.html">Jugar en modo compatible (PS4 / navegador antiguo)</a>' if Path('juego/compatible.html').is_file() else ''
-    nav=('<nav aria-label="Juego"><p><a class="cta" href="./juego/">Jugar LaFnn509</a> '+lite+'</p></nav>').encode('utf-8')
+    nav=b'<nav aria-label="Juego"><p><a class="cta" href="./juego/">Jugar LaFnn509</a></p></nav>'
     datos['index.html']=datos['index.html'].replace(marca,marca+nav,1)
     return datos
 
