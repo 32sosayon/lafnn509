@@ -11,9 +11,9 @@ const el = (t, c, h) => Object.assign(document.createElement(t), { className: c 
 
 // 1. juego arriba
 if (!navigator.connection?.saveData) {
-  const caja = el('section', 'juego32'), f = el('iframe'), a = el('a', '', 'Toca para jugar')
+  const caja = el('section', 'juego32'), f = el('iframe'), a = el('a', '', 'Zarpar')
   f.title = 'Videoclip dentro del juego'; f.tabIndex = -1
-  a.href = 'juego/index.html'; caja.append(f, a); const portada = document.querySelector('.pa32'); if (portada) portada.after(caja); else document.body.prepend(caja)
+  a.href = 'juego/index.html'; caja.append(f, a); const portada = document.querySelector('.rd, .vd, .pa32'); if (portada) portada.after(caja); else document.body.prepend(caja)
   // en el teléfono el juego se descarga al salir de vista: dos escenas 3D a la vez agotan la memoria y la página queda en blanco
   const movil = matchMedia('(pointer:coarse)').matches
   new IntersectionObserver(([e]) => { const visto = e.intersectionRatio > .2; if (movil) { const u = visto ? 'juego/index.html?clip=1' : 'about:blank'; if (f.getAttribute('src') !== u) f.src = u } else { if (visto && !f.getAttribute('src')) f.src = 'juego/index.html?clip=1'; try { f.contentWindow.pausa32 = !visto } catch { } } }, { threshold: [0, .2, .5] }).observe(caja)
@@ -54,14 +54,17 @@ async function monta() {
     caja(.12, 4, .12, mat(0x222226), l * 4.6, 2, z); caja(.7, .12, .2, mat(0xffffff, { emissive: luz, emissiveIntensity: 3 }), l * 4.3, 4, z)
     caja(3.5, 3 + (i * 7 % 5), 3.6, mat(0x1c1016), -l * 9, (3 + (i * 7 % 5)) / 2, z)
     caja(.05, .9, 1.6, mat(0x000000, { emissive: i % 3 ? luz : 0x3355ff, emissiveIntensity: 1.4 }), -l * 7.22, 1.6, z)
-    caja(.14, .02, 1.8, mat(0x999999), 0, .01, z)
+    
   }
   S.environment = new T.PMREMGenerator(R).fromScene(S, .05).texture // reflejos del propio lugar en la pintura y el piso mojado
   const auto = new T.Group(); S.add(auto); const luzAuto = new T.PointLight(luz, 14, 12, 1.5); luzAuto.position.set(0, 2.2, 2.6); auto.add(luzAuto)
-  import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => new GLTFLoader().load('juego/auto.glb', g => {
-    const o = g.scene, b = new T.Box3().setFromObject(o), t = b.getSize(new T.Vector3()), e = 4.5 / Math.max(t.x, t.z), c = b.getCenter(new T.Vector3())
-    o.scale.setScalar(e); o.position.set(-c.x * e, -b.min.y * e, -c.z * e); auto.add(o)
-  })).catch(() => auto.add(new T.Mesh(new T.BoxGeometry(2, 1, 4.4), mat(luz))))
+  { // 509: una lancha cruzando el puerto bajo la lluvia (27 tiene auto en la bencinera)
+    const f = new T.Shape(); f.moveTo(-1, -2.1); f.lineTo(1, -2.1); f.quadraticCurveTo(1.25, .6, 0, 2.5); f.quadraticCurveTo(-1.25, .6, -1, -2.1)
+    const casco = new T.Mesh(new T.ExtrudeGeometry(f, { depth: .62, bevelEnabled: true, bevelSize: .09, bevelThickness: .09 }), mat(0x6d0a18, { roughness: .25, metalness: .4 })); casco.rotation.x = Math.PI / 2; casco.position.y = .75; auto.add(casco)
+    const cab = new T.Mesh(new T.CapsuleGeometry(.55, .7, 6, 16), mat(0xe8dfe2)); cab.rotation.x = Math.PI / 2; cab.scale.set(1, 1, .7); cab.position.set(0, 1.05, -.5); auto.add(cab)
+    const palo = new T.Mesh(new T.CylinderGeometry(.035, .045, 2, 8), mat(0x999999)); palo.position.set(0, 2, -.5); auto.add(palo)
+    const faro = new T.Mesh(new T.SphereGeometry(.13, 12, 10), mat(0xffffff, { emissive: 0xff2244, emissiveIntensity: 3 })); faro.position.set(0, 3.05, -.5); auto.add(faro)
+  }
   const gotas = new Float32Array(2400); for (let i = 0; i < 2400; i += 3) { gotas[i] = Math.random() * 30 - 15; gotas[i + 1] = Math.random() * 10; gotas[i + 2] = Math.random() * 30 - 18 }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(gotas, 3))
   const lluvia = new T.Points(geo, new T.PointsMaterial({ color: 0xaac4ff, size: .035, transparent: true, opacity: .6 })); S.add(lluvia)
